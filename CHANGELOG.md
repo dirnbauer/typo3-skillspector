@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.2.5 — 2026-12-05
+
+### Changed
+
+- nr-llm has no upper limit below 2.0 any more (`^0.34 || ^0.35 || ^0.41.3 || >=0.51.1 <2.0`), so a new nr-llm release no longer waits for a release of this extension. The price: a later nr-llm that changes something the extension uses is installed without Composer objecting. Tested up to 0.55.2; no code changes were needed. The nr-llm classes this extension uses, the `tx_nrllm_skill` table and nr-llm's backend module, route and icon are unchanged from 0.51.1 to 0.55.2. PHPStan, the unit tests and the functional tests pass against nr-llm 0.55.2 on TYPO3 14.3.12; the unit and functional tests also against 0.52.1, 0.53.0 and 0.54.0.
+- Test the nr_llm 0.55 line on PHP 8.4 and 8.5 in the functional CI matrix.
+
 ## 1.2.4 — 2026-11-20
 
 ### Changed
