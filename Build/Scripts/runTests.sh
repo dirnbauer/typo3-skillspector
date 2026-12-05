@@ -47,7 +47,7 @@ case "$suite" in
     unit) exec composer ci:tests:unit ;;
     functional) exec composer ci:tests:functional ;;
     ci)
-        composer validate --strict
+        composer validate --strict --no-check-all
         composer audit --abandoned=fail
         run_lint
         composer ci

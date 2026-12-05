@@ -22,8 +22,11 @@ jobs:
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
+      # nr-llm is required without an upper bound on purpose (>=0.51.1), so
+      # the check for loose constraints is off; --strict still fails on
+      # every other warning.
       - name: Validate composer.json
-        run: composer validate --strict
+        run: composer validate --strict --no-check-all
       - name: Install dependencies
         run: composer install --no-progress --no-interaction
       - name: Audit dependencies
