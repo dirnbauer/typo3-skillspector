@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.2.7 — 2026-12-19
+
+### Added
+
+- `LICENSE` with the unmodified GNU GPL v2 text. The package was always GPL-2.0-or-later but shipped no licence file; the README's Licence section links it and names the copyright holder.
+
 ## 1.2.6 — 2026-12-05
 
 ### Changed

@@ -2,7 +2,7 @@
 
 [![TYPO3 14.3](https://img.shields.io/badge/TYPO3-14.3-orange.svg)](https://get.typo3.org/version/14)
 [![PHP 8.4](https://img.shields.io/badge/PHP-8.4%2B-777bb3.svg)](https://www.php.net/supported-versions.php)
-[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
+[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 
 Advisory security and license review for the skills `netresearch/nr-llm` manages. A skill is instructions an LLM will follow; this extension reads those instructions before the LLM does and tells a human what it found.
 
@@ -91,6 +91,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the same gates on every push an
 
 Full manual in [`Documentation/`](Documentation/Index.rst): what each check does, installation, every extension setting, the backend module and the scheduler command, and a developer reference for adding a check.
 
-## License
+## Licence
 
-GPL-2.0-or-later
+[GNU General Public License, version 2 or later](LICENSE) (SPDX: `GPL-2.0-or-later`).
+
+Copyright (C) 2026 Kurt Dirnbauer, webconsulting business services gmbh
+
+This package contains no third-party material.
