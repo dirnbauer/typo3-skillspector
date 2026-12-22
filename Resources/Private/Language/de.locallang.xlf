@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="advisory.message" resname="advisory.message">
         <source>A check reads every skill body and stores a report: security patterns, license compatibility with GPL-2.0-or-later and, when installed, NVIDIA SkillSpector. It never hides, enables or disables a skill. Hide a skill explicitly below; sync sources and toggle “enabled” in nr_llm.</source>
-        <target state="translated">Eine Prüfung liest jeden Skill und speichert einen Bericht: Sicherheitsmuster, Lizenzverträglichkeit mit GPL-2.0-or-later und, falls installiert, NVIDIA SkillSpector. Sie blendet keinen Skill aus und aktiviert oder deaktiviert keinen. Skills blenden Sie unten ausdrücklich aus; Quellen synchronisieren und „aktiviert“ umschalten Sie in nr_llm.</target>
+        <target state="translated">Eine Prüfung liest jeden Skill und speichert einen Bericht zu Sicherheitsmustern, Lizenzkompatibilität mit GPL-2.0-or-later und, falls installiert, NVIDIA SkillSpector. Dabei wird kein Skill automatisch ausgeblendet, aktiviert oder deaktiviert. Skills blenden Sie unten explizit aus; Quellen synchronisieren und den Status „aktiviert“ ändern Sie in nr_llm.</target>
       </trans-unit>
       <trans-unit id="nrllm.link" resname="nrllm.link">
         <source>Manage skills in nr_llm</source>
@@ -122,7 +122,7 @@
       </trans-unit>
       <trans-unit id="license.compatible" resname="license.compatible">
         <source>compatible</source>
-        <target state="translated">verträglich</target>
+        <target state="translated">kompatibel</target>
       </trans-unit>
       <trans-unit id="license.review" resname="license.review">
         <source>review</source>
@@ -130,7 +130,7 @@
       </trans-unit>
       <trans-unit id="license.incompatible" resname="license.incompatible">
         <source>incompatible</source>
-        <target state="translated">unverträglich</target>
+        <target state="translated">inkompatibel</target>
       </trans-unit>
       <trans-unit id="license.unknown" resname="license.unknown">
         <source>undeclared</source>
@@ -186,7 +186,7 @@
       </trans-unit>
       <trans-unit id="denied.message" resname="denied.message">
         <source>The Skills Inspector shows every skill body verbatim and is available to administrators only.</source>
-        <target state="translated">Der Skills Inspector zeigt jeden Skill im Wortlaut und steht nur Administratorinnen und Administratoren zur Verfügung.</target>
+        <target state="translated">Der Skills Inspector zeigt jeden Skill im Wortlaut und erfordert Administratorrechte.</target>
       </trans-unit>
       <trans-unit id="flash.scan.title" resname="flash.scan.title">
         <source>Inspection finished</source>

@@ -10,7 +10,7 @@
       </trans-unit>
       <trans-unit id="description" resname="description">
         <source>Review the skills nr_llm manages for security risks and license compatibility. Checks are advisory and never change a skill.</source>
-        <target state="translated">Die von nr_llm verwalteten Skills auf Sicherheitsrisiken und Lizenzverträglichkeit prüfen. Die Prüfungen sind beratend und ändern keinen Skill.</target>
+        <target state="translated">Die von nr_llm verwalteten Skills auf Sicherheitsrisiken und Lizenzkompatibilität prüfen. Die Prüfungen sind beratend und ändern keinen Skill.</target>
       </trans-unit>
       <trans-unit id="short_description" resname="short_description">
         <source>Security and license review of skills</source>

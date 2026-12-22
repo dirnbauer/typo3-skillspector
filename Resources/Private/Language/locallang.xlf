@@ -11,7 +11,7 @@
         <source>Advisory checks only</source>
       </trans-unit>
       <trans-unit id="advisory.message" resname="advisory.message">
-        <source>A check reads every skill body and stores a report: security patterns, license compatibility with GPL-2.0-or-later and, when installed, NVIDIA SkillSpector. It never hides, enables or disables a skill. Hide a skill explicitly below; sync sources and toggle “enabled” in nr_llm.</source>
+        <source>A check reads every skill body and stores a report: security patterns, licence compatibility with GPL-2.0-or-later and, when installed, NVIDIA SkillSpector. It never hides, enables or disables a skill. Hide a skill explicitly below; sync sources and toggle “enabled” in nr_llm.</source>
       </trans-unit>
       <trans-unit id="nrllm.link" resname="nrllm.link">
         <source>Manage skills in nr_llm</source>
@@ -47,13 +47,13 @@
         <source>Not checked</source>
       </trans-unit>
       <trans-unit id="empty.skills" resname="empty.skills">
-        <source>nr_llm has no skills yet. Add and synchronize a skill source, then check the skills here.</source>
+        <source>nr_llm has no skills yet. Add and synchronise a skill source, then check the skills here.</source>
       </trans-unit>
       <trans-unit id="empty.filter" resname="empty.filter">
         <source>No skill has this review level.</source>
       </trans-unit>
       <trans-unit id="table.caption" resname="table.caption">
-        <source>nr_llm skills with their review level, license and SkillSpector result</source>
+        <source>nr_llm skills with their review level, licence and SkillSpector result</source>
       </trans-unit>
       <trans-unit id="col.skill" resname="col.skill">
         <source>Skill</source>
@@ -65,7 +65,7 @@
         <source>Review</source>
       </trans-unit>
       <trans-unit id="col.license" resname="col.license">
-        <source>License</source>
+        <source>Licence</source>
       </trans-unit>
       <trans-unit id="col.skillspector" resname="col.skillspector">
         <source>SkillSpector</source>
