@@ -75,7 +75,7 @@
     "extra": {
         "typo3/cms": {
             "extension-key": "skillspector",
-            "version": "1.2.7",
+            "version": "1.2.8",
             "web-dir": ".Build/public"
         }
     }
