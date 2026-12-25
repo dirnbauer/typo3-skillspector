@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Webconsulting\Skillspector\Service;
 
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -23,6 +25,7 @@ final readonly class SkillInspectionService
     public function __construct(
         private ConnectionPool $connectionPool,
         private SkillCheckService $skillCheckService,
+        private LoggerInterface $logger = new NullLogger(),
     ) {}
 
     public function scanAll(): ScanSummary
@@ -31,7 +34,7 @@ final readonly class SkillInspectionService
         $messages = [];
         $rows = $this->findAll();
         foreach ($rows as $row) {
-            $report = $this->skillCheckService->check(self::toParsedSkill($row));
+            $report = $this->skillCheckService->check($this->toParsedSkill($row));
             match ($report->level) {
                 Severity::Danger => $counts['danger']++,
                 Severity::Warning => $counts['warning']++,
@@ -63,13 +66,14 @@ final readonly class SkillInspectionService
      *
      * @param array<string, mixed> $row
      */
-    private static function toParsedSkill(array $row): ParsedSkill
+    private function toParsedSkill(array $row): ParsedSkill
     {
-        $metadata = Typed::stringKeyedArray(json_decode(Typed::string($row['raw_frontmatter'] ?? ''), true));
+        $uid = Typed::int($row['uid'] ?? 0);
+        $metadata = Typed::stringKeyedArray($this->decodeStoredJson($row['raw_frontmatter'] ?? null, 'raw_frontmatter', $uid));
         if (array_is_list($metadata)) {
             $metadata = [];
         }
-        $allowed = json_decode(Typed::string($row['allowed_tools'] ?? ''), true);
+        $allowed = $this->decodeStoredJson($row['allowed_tools'] ?? null, 'allowed_tools', $uid);
 
         return new ParsedSkill(
             Typed::string($row['name'] ?? ''),
@@ -78,6 +82,26 @@ final readonly class SkillInspectionService
             is_array($allowed) ? implode(',', array_values(array_filter($allowed, is_string(...)))) : '',
             $metadata,
         );
+    }
+
+    private function decodeStoredJson(mixed $raw, string $field, int $uid): mixed
+    {
+        $json = Typed::string($raw);
+        if ($json === '') {
+            return null;
+        }
+
+        try {
+            return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            $this->logger->warning('Failed to decode stored skill JSON field', [
+                'uid' => $uid,
+                'field' => $field,
+                'exception' => $exception,
+            ]);
+
+            return null;
+        }
     }
 
     private function persist(int $uid, SkillCheckReport $report): void

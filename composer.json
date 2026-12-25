@@ -26,6 +26,10 @@
     "require": {
         "php": "^8.4",
         "netresearch/nr-llm": "^0.34 || ^0.35 || ^0.41.3 || >=0.51.1",
+        "psr/http-message": "^1.1 || ^2.0",
+        "psr/log": "^3.0",
+        "symfony/console": "^7.4",
+        "symfony/mime": "^7.4",
         "symfony/process": "^7.4",
         "symfony/yaml": "^7.4",
         "typo3/cms-backend": "^14.3.7",
@@ -75,7 +79,7 @@
     "extra": {
         "typo3/cms": {
             "extension-key": "skillspector",
-            "version": "1.2.8",
+            "version": "1.2.9",
             "web-dir": ".Build/public"
         }
     }

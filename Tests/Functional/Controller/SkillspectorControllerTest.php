@@ -124,6 +124,27 @@ final class SkillspectorControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('install-helper', $body);
     }
 
+    #[Test]
+    public function invalidOrCorruptReportNeverDisplaysCleanAndPreservesStoredDanger(): void
+    {
+        $skills = $this->get(ConnectionPool::class)->getConnectionForTable('tx_nrllm_skill');
+        $skills->update('tx_nrllm_skill', [
+            'tx_skillspector_check_level' => 'danger',
+            'tx_skillspector_check_report' => '{"foo":"bar"}',
+        ], ['uid' => 1]);
+        $skills->update('tx_nrllm_skill', [
+            'tx_skillspector_check_level' => 'none',
+            'tx_skillspector_check_report' => '{corrupt',
+        ], ['uid' => 2]);
+
+        $body = $this->render();
+
+        self::assertStringContainsString('badge badge-danger">Danger', $body);
+        self::assertStringContainsString('badge badge-warning">Warning', $body);
+        self::assertStringNotContainsString('badge badge-success">Clean', $body);
+        self::assertStringNotContainsString('Not checked', $body);
+    }
+
     /** @param array<string, string> $query */
     private function render(array $query = [], int $user = 1): string
     {

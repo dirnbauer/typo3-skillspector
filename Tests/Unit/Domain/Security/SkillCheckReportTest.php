@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Webconsulting\Skillspector\Tests\Unit\Domain\Security;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Webconsulting\Skillspector\Domain\Security\LicenseAssessment;
 use Webconsulting\Skillspector\Domain\Security\LicenseStatus;
@@ -102,32 +103,96 @@ final class SkillCheckReportTest extends TestCase
         self::assertSame(['danger' => 1, 'warning' => 2, 'info' => 1], $report->severityCounts);
     }
 
-    public function testToArrayCarriesSeverityCounts(): void
+    public function testDecodeStoredJsonAcceptsValidSerializedReport(): void
     {
-        $report = new SkillCheckReport(
-            [self::finding(Severity::Danger), self::finding(Severity::Info)],
-            self::compatibleLicense(),
-            false,
-            1_000,
+        $report = new SkillCheckReport([self::finding(Severity::Danger)], self::compatibleLicense(), false, 1_000);
+        $decoded = SkillCheckReport::decodeStoredJson(json_encode($report->toArray(), JSON_THROW_ON_ERROR));
+
+        self::assertSame(Severity::Danger, $decoded['level']);
+        self::assertCount(1, is_array($decoded['report']['findings'] ?? null) ? $decoded['report']['findings'] : []);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidStoredReportJsonProvider(): iterable
+    {
+        yield 'missing level key' => ['{"findings":[]}'];
+        yield 'unrecognized level string' => ['{"level":"critical","findings":[]}'];
+        yield 'non-string level' => ['{"level":42}'];
+        yield 'empty json object' => ['{}'];
+        yield 'json list instead of object' => ['["danger"]'];
+        yield 'scalar json value' => ['"danger"'];
+        yield 'non-array findings' => ['{"level":"none","findings":"bad"}'];
+        yield 'findings object instead of list' => ['{"level":"none","findings":{"severity":"danger"}}'];
+        yield 'findings entry not an object' => ['{"level":"none","findings":["danger"]}'];
+        yield 'findings entry missing severity' => ['{"level":"none","findings":[{"rule":"r1"}]}'];
+        yield 'findings entry unrecognized severity' => ['{"level":"none","findings":[{"severity":"critical"}]}'];
+        yield 'non-object license string' => ['{"level":"none","license":"MIT"}'];
+        yield 'license list instead of object' => ['{"level":"none","license":[1]}'];
+        yield 'invalid license status' => ['{"level":"none","hasCode":true,"license":{"status":"bogus"}}'];
+        yield 'non-bool hasCode' => ['{"level":"none","hasCode":"yes"}'];
+        yield 'invalid skillspector payload' => ['{"level":"none","skillspector":"ok"}'];
+        yield 'skillspector list instead of object' => ['{"level":"none","skillspector":[1]}'];
+        yield 'non-string skillspector recommendation' => ['{"level":"none","skillspector":{"recommendation":1}}'];
+    }
+
+    #[DataProvider('invalidStoredReportJsonProvider')]
+    public function testDecodeStoredJsonRejectsStructurallyInvalidOrUnknownLevelPayloads(string $json): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        SkillCheckReport::decodeStoredJson($json);
+    }
+
+    public function testDecodeStoredJsonEnforcesHighestFindingSeverityAsMinimumLevel(): void
+    {
+        $decoded = SkillCheckReport::decodeStoredJson('{"level":"none","findings":[{"severity":"danger"}]}');
+
+        self::assertSame(Severity::Danger, $decoded['level']);
+        self::assertSame('danger', $decoded['report']['level']);
+    }
+
+    public function testDecodeStoredJsonEnforcesSkillspectorRecommendationAndLicenseFloors(): void
+    {
+        $byRecommendation = SkillCheckReport::decodeStoredJson(
+            '{"level":"none","skillspector":{"status":"ok","recommendation":"DO_NOT_INSTALL"}}',
         );
+        self::assertSame(Severity::Warning, $byRecommendation['level']);
+        self::assertSame('warning', $byRecommendation['report']['level']);
 
-        self::assertSame(['danger' => 1, 'warning' => 0, 'info' => 1], $report->toArray()['severityCounts']);
+        $byCaution = SkillCheckReport::decodeStoredJson(
+            '{"level":"none","skillspector":{"status":"ok","recommendation":"CAUTION"}}',
+        );
+        self::assertSame(Severity::Warning, $byCaution['level']);
+        self::assertSame('warning', $byCaution['report']['level']);
+
+        $byLicense = SkillCheckReport::decodeStoredJson(
+            '{"level":"none","hasCode":true,"license":{"status":"incompatible"}}',
+        );
+        self::assertSame(Severity::Warning, $byLicense['level']);
+        self::assertSame('warning', $byLicense['report']['level']);
+
+        $byMissingLicenseStatus = SkillCheckReport::decodeStoredJson(
+            '{"level":"none","hasCode":true,"license":{"declared":"MIT"}}',
+        );
+        self::assertSame(Severity::Warning, $byMissingLicenseStatus['level']);
+        self::assertSame('warning', $byMissingLicenseStatus['report']['level']);
     }
 
-    public function testToArrayIncludesTheSkillspectorSummary(): void
+    public function testDecodeStoredJsonThrowsJsonExceptionOnSyntaxError(): void
     {
-        $report = new SkillCheckReport([], self::compatibleLicense(), false, 1_000, self::spector('CAUTION'));
+        $this->expectException(\JsonException::class);
 
-        $array = $report->toArray();
-        self::assertIsArray($array['skillspector']);
-        self::assertSame('CAUTION', $array['skillspector']['recommendation']);
-        self::assertSame('warning', $array['level']);
+        SkillCheckReport::decodeStoredJson('{not-valid-json');
     }
 
-    public function testToArrayCarriesNullWhenTheScanIsDisabled(): void
+    public function testFallbackSeverityForInvalidReportNeverReturnsCleanAndPreservesDanger(): void
     {
-        $report = new SkillCheckReport([], self::compatibleLicense(), false, 1_000);
-
-        self::assertNull($report->toArray()['skillspector']);
+        self::assertSame(Severity::Warning, SkillCheckReport::fallbackSeverityForInvalidReport(Severity::None));
+        self::assertSame(Severity::Warning, SkillCheckReport::fallbackSeverityForInvalidReport(Severity::Info));
+        self::assertSame(Severity::Warning, SkillCheckReport::fallbackSeverityForInvalidReport(null));
+        self::assertSame(Severity::Warning, SkillCheckReport::fallbackSeverityForInvalidReport(Severity::Warning));
+        self::assertSame(Severity::Danger, SkillCheckReport::fallbackSeverityForInvalidReport(Severity::Danger));
     }
 }

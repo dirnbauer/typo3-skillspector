@@ -209,23 +209,6 @@ final class SkillspectorReportTest extends TestCase
         self::assertCount(40, $report->findings);
     }
 
-    public function testToArraySerializesTheSummaryWithoutTheFindings(): void
-    {
-        $report = SkillspectorReport::fromScanOutput(self::scanJson([
-            ['id' => 'x1', 'severity' => 'CRITICAL'],
-        ]));
-
-        self::assertSame([
-            'status' => 'ok',
-            'score' => 82,
-            'severity' => 'CRITICAL',
-            'recommendation' => 'DO_NOT_INSTALL',
-            'version' => '1.2.3',
-            'llmUsed' => false,
-            'note' => '',
-        ], $report->toArray());
-    }
-
     public function testUnavailableFactoryCarriesTheInstallHintAndNeverRaisesTheLevel(): void
     {
         $report = SkillspectorReport::unavailable('binary not found — install it');

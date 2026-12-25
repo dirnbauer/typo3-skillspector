@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Webconsulting\Skillspector\Domain;
 
+use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
+use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExistException;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use Webconsulting\Skillspector\Support\Typed;
 
@@ -44,7 +46,7 @@ final readonly class ExtensionSettings
     {
         try {
             $raw = Typed::stringKeyedArray($extensionConfiguration->get('skillspector'));
-        } catch (\Throwable) {
+        } catch (ExtensionConfigurationExtensionNotConfiguredException|ExtensionConfigurationPathDoesNotExistException) {
             // Not configured yet (or the extension is mid-install): use the defaults.
             $raw = [];
         }

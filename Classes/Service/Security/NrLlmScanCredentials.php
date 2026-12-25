@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Webconsulting\Skillspector\Service\Security;
 
 use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * Sources credentials for SkillSpector's LLM-assisted analysis from the LLM
@@ -23,7 +24,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * nr_llm is a required dependency. Missing provider configuration or an
  * unavailable Vault key leaves the scanner in static-only mode.
  */
-final class NrLlmScanCredentials
+final readonly class NrLlmScanCredentials
 {
     /**
      * nr_llm adapter types that speak the OpenAI wire protocol and therefore
@@ -38,17 +39,26 @@ final class NrLlmScanCredentials
         'fireworks', 'perplexity', 'ollama', 'azure_openai', 'custom',
     ];
 
+    public function __construct(
+        private ?LlmConfigurationRepository $configurationRepository = null,
+        private LoggerInterface $logger = new NullLogger(),
+    ) {}
+
     /**
      * @return array<string, string>|null environment for a SkillSpector LLM scan,
      *   or null when nr_llm has no usable HTTP provider + key
      */
     public function resolve(): ?array
     {
+        if ($this->configurationRepository === null) {
+            return null;
+        }
+
         try {
-            $default = GeneralUtility::makeInstance(LlmConfigurationRepository::class)->findDefault();
+            $default = $this->configurationRepository->findDefault();
             $model = $default?->getLlmModel();
             $provider = $model?->getProvider();
-            if ($provider === null) {
+            if ($model === null || $provider === null) {
                 return null;
             }
             $apiKey = $provider->getDecryptedApiKey();
@@ -58,10 +68,14 @@ final class NrLlmScanCredentials
             return self::mapEnv(
                 $provider->getAdapterType(),
                 $apiKey,
-                $model?->getModelId() ?? '',
+                $model->getModelId(),
                 $provider->getEndpointUrl(),
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Failed to resolve nr_llm credentials for SkillSpector scan', [
+                'exception' => $exception,
+            ]);
+
             return null;
         }
     }

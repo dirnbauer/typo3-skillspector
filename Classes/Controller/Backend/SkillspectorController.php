@@ -6,6 +6,8 @@ namespace Webconsulting\Skillspector\Controller\Backend;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
@@ -24,6 +26,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Webconsulting\Skillspector\Domain\Security\LicenseStatus;
 use Webconsulting\Skillspector\Domain\Security\ScanStatus;
 use Webconsulting\Skillspector\Domain\Security\Severity;
+use Webconsulting\Skillspector\Domain\Security\SkillCheckReport;
 use Webconsulting\Skillspector\Service\SkillInspectionService;
 use Webconsulting\Skillspector\Support\Typed;
 
@@ -50,6 +53,7 @@ final readonly class SkillspectorController
         private IconFactory $iconFactory,
         private UriBuilder $uriBuilder,
         private SkillInspectionService $inspectionService,
+        private LoggerInterface $logger = new NullLogger(),
     ) {}
 
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
@@ -180,8 +184,25 @@ final readonly class SkillspectorController
     private function skillView(array $row, string $returnUri): array
     {
         $uid = Typed::int($row['uid'] ?? 0);
-        $report = Typed::stringKeyedArray(json_decode(Typed::string($row['tx_skillspector_check_report'] ?? ''), true));
-        $level = $report === [] ? self::UNCHECKED : (Severity::tryFrom(Typed::string($report['level'] ?? null)) ?? Severity::None)->value;
+        $rawReport = trim(Typed::string($row['tx_skillspector_check_report'] ?? ''));
+        $report = [];
+        $storedLevel = Severity::tryFrom(Typed::string($row['tx_skillspector_check_level'] ?? null));
+        if ($rawReport === '') {
+            $level = self::UNCHECKED;
+        } else {
+            try {
+                $decoded = SkillCheckReport::decodeStoredJson($rawReport);
+                $report = $decoded['report'];
+                $level = $decoded['level']->value;
+            } catch (\JsonException|\InvalidArgumentException $exception) {
+                $this->logger->warning('Stored SkillSpector report JSON is invalid; falling back to stored level', [
+                    'uid' => $uid,
+                    'storedLevel' => $storedLevel !== null ? $storedLevel->value : '',
+                    'exception' => $exception,
+                ]);
+                $level = SkillCheckReport::fallbackSeverityForInvalidReport($storedLevel)->value;
+            }
+        }
 
         return [
             'uid' => $uid,
@@ -291,7 +312,7 @@ final readonly class SkillspectorController
     /** A string from $GLOBALS['TYPO3_CONF_VARS']['SYS'], such as the backend date format. */
     private static function systemSetting(string $key, string $default): string
     {
-        $system = Typed::stringKeyedArray(Typed::stringKeyedArray($GLOBALS['TYPO3_CONF_VARS'] ?? null)['SYS'] ?? null);
+        $system = is_array($GLOBALS['TYPO3_CONF_VARS']['SYS'] ?? null) ? $GLOBALS['TYPO3_CONF_VARS']['SYS'] : [];
 
         return Typed::string($system[$key] ?? null) ?: $default;
     }

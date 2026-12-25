@@ -77,4 +77,125 @@ final readonly class SkillCheckReport
             'skillspector' => $this->skillspector?->toArray(),
         ];
     }
+
+    /**
+     * Decodes and validates a stored JSON report from `tx_nrllm_skill.tx_skillspector_check_report`.
+     *
+     * Decodes with `associative: false` first so JSON objects (`\stdClass`) and
+     * JSON arrays (`list`) stay distinct before converting to associative arrays.
+     *
+     * @return array{level: Severity, report: array<string, mixed>}
+     * @throws \JsonException when the stored JSON is syntactically invalid
+     * @throws \InvalidArgumentException when the decoded payload is not a valid report object or lacks a recognized severity level
+     */
+    public static function decodeStoredJson(string $rawJson): array
+    {
+        $decoded = json_decode($rawJson, false, 512, JSON_THROW_ON_ERROR);
+        if (!$decoded instanceof \stdClass) {
+            throw new \InvalidArgumentException('Stored SkillSpector report JSON must decode to a JSON object.', 1789776100);
+        }
+
+        $rawLevel = property_exists($decoded, 'level') ? $decoded->level : null;
+        $level = is_string($rawLevel) ? Severity::tryFrom($rawLevel) : null;
+        if ($level === null) {
+            throw new \InvalidArgumentException('Stored SkillSpector report JSON is missing a recognized severity level.', 1789776101);
+        }
+
+        if (property_exists($decoded, 'findings')) {
+            if (!is_array($decoded->findings)) {
+                throw new \InvalidArgumentException('Stored SkillSpector report JSON "findings" must be a JSON array.', 1789776102);
+            }
+            foreach ($decoded->findings as $finding) {
+                if (!$finding instanceof \stdClass) {
+                    throw new \InvalidArgumentException('Stored SkillSpector report JSON "findings" entries must be JSON objects.', 1789776105);
+                }
+                $rawFindingSeverity = property_exists($finding, 'severity') ? $finding->severity : null;
+                $findingSeverity = is_string($rawFindingSeverity) ? Severity::tryFrom($rawFindingSeverity) : null;
+                if ($findingSeverity === null) {
+                    throw new \InvalidArgumentException('Stored SkillSpector report JSON finding is missing a recognized severity.', 1789776106);
+                }
+                $level = $level->max($findingSeverity);
+            }
+        }
+        if (property_exists($decoded, 'hasCode') && !is_bool($decoded->hasCode)) {
+            throw new \InvalidArgumentException('Stored SkillSpector report JSON "hasCode" must be a boolean.', 1789776107);
+        }
+        $hasCode = ($decoded->hasCode ?? false) === true;
+
+        $licenseStatus = LicenseStatus::Unknown;
+        if (property_exists($decoded, 'license')) {
+            if (!$decoded->license instanceof \stdClass) {
+                throw new \InvalidArgumentException('Stored SkillSpector report JSON "license" must be a JSON object.', 1789776103);
+            }
+            if (property_exists($decoded->license, 'status')) {
+                $parsedLicenseStatus = is_string($decoded->license->status) ? LicenseStatus::tryFrom($decoded->license->status) : null;
+                if ($parsedLicenseStatus === null) {
+                    throw new \InvalidArgumentException('Stored SkillSpector report JSON "license.status" is invalid.', 1789776108);
+                }
+                $licenseStatus = $parsedLicenseStatus;
+            }
+        }
+        if ($hasCode && $licenseStatus !== LicenseStatus::Compatible) {
+            $level = $level->max(Severity::Warning);
+        }
+        if (property_exists($decoded, 'skillspector') && $decoded->skillspector !== null) {
+            if (!$decoded->skillspector instanceof \stdClass) {
+                throw new \InvalidArgumentException('Stored SkillSpector report JSON "skillspector" must be a JSON object or null.', 1789776104);
+            }
+            if (property_exists($decoded->skillspector, 'recommendation')) {
+                if (!is_string($decoded->skillspector->recommendation)) {
+                    throw new \InvalidArgumentException('Stored SkillSpector report JSON "skillspector.recommendation" must be a string.', 1789776109);
+                }
+                if (in_array(
+                    strtoupper($decoded->skillspector->recommendation),
+                    [SkillspectorReport::RECOMMENDATION_DO_NOT_INSTALL, SkillspectorReport::RECOMMENDATION_CAUTION],
+                    true,
+                )) {
+                    $level = $level->max(Severity::Warning);
+                }
+            }
+        }
+
+        $report = self::objectToArray($decoded);
+        $report['level'] = $level->value;
+
+        return [
+            'level' => $level,
+            'report' => $report,
+        ];
+    }
+
+    /**
+     * Minimum fallback severity when a stored report JSON is corrupt or structurally invalid:
+     * never renders as Clean (`none`) or `info`, while preserving `danger`.
+     */
+    public static function fallbackSeverityForInvalidReport(?Severity $storedLevel): Severity
+    {
+        return Severity::Warning->max($storedLevel ?? Severity::Warning);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function objectToArray(\stdClass $object): array
+    {
+        $result = [];
+        foreach (get_object_vars($object) as $key => $value) {
+            $result[(string)$key] = self::normalizeJsonValue($value);
+        }
+
+        return $result;
+    }
+
+    private static function normalizeJsonValue(mixed $value): mixed
+    {
+        if ($value instanceof \stdClass) {
+            return self::objectToArray($value);
+        }
+        if (is_array($value)) {
+            return array_map(self::normalizeJsonValue(...), $value);
+        }
+
+        return $value;
+    }
 }

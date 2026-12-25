@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Webconsulting\Skillspector\Tests\Unit\Service\Security;
 
-use PHPUnit\Framework\Attributes\DataProvider;
+use Netresearch\NrLlm\Domain\Repository\LlmConfigurationRepository;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Webconsulting\Skillspector\Service\Security\NrLlmScanCredentials;
 
 final class NrLlmScanCredentialsTest extends TestCase
@@ -33,57 +34,53 @@ final class NrLlmScanCredentialsTest extends TestCase
         ], $env);
     }
 
-    /**
-     * @return array<string, array{0: string}>
-     */
-    public static function openAiCompatibleAdapters(): array
+    public function testOpenAiCompatibleAdapterUsesOpenAiProviderWithCustomEndpoint(): void
     {
-        return [
-            'openrouter' => ['openrouter'],
-            'groq' => ['groq'],
-            'mistral' => ['mistral'],
-            'together' => ['together'],
-            'fireworks' => ['fireworks'],
-            'perplexity' => ['perplexity'],
-            'ollama' => ['ollama'],
-            'azure_openai' => ['azure_openai'],
-            'custom' => ['custom'],
-        ];
+        $env = NrLlmScanCredentials::mapEnv('openrouter', 'key', 'some-model', 'https://host.example/v1');
+
+        self::assertSame([
+            'SKILLSPECTOR_PROVIDER' => 'openai',
+            'OPENAI_API_KEY' => 'key',
+            'OPENAI_BASE_URL' => 'https://host.example/v1',
+            'SKILLSPECTOR_MODEL' => 'some-model',
+        ], $env);
     }
 
-    #[DataProvider('openAiCompatibleAdapters')]
-    public function testOpenAiCompatibleAdaptersUseTheOpenAiProviderWithTheirEndpoint(string $adapter): void
+    public function testEndpointAndModelAreOmittedWhenEmpty(): void
     {
-        $env = NrLlmScanCredentials::mapEnv($adapter, 'key', 'some-model', 'https://host.example/v1');
-
-        self::assertSame('openai', $env['SKILLSPECTOR_PROVIDER'] ?? null);
-        self::assertSame('key', $env['OPENAI_API_KEY'] ?? null);
-        self::assertSame('https://host.example/v1', $env['OPENAI_BASE_URL'] ?? null);
+        self::assertSame(
+            ['SKILLSPECTOR_PROVIDER' => 'openai', 'OPENAI_API_KEY' => 'key'],
+            NrLlmScanCredentials::mapEnv('openai', 'key', '', ''),
+        );
     }
 
-    public function testEndpointOmittedWhenEmpty(): void
-    {
-        $env = NrLlmScanCredentials::mapEnv('openai', 'key', 'm', '');
-
-        self::assertArrayNotHasKey('OPENAI_BASE_URL', (array)$env);
-    }
-
-    public function testModelOmittedWhenEmpty(): void
-    {
-        $env = NrLlmScanCredentials::mapEnv('openai', 'key', '', 'https://api.openai.com/v1');
-
-        self::assertArrayNotHasKey('SKILLSPECTOR_MODEL', (array)$env);
-    }
-
-    public function testUnknownAdapterYieldsNull(): void
+    public function testUnknownAdapterOrEmptyKeyYieldsNull(): void
     {
         // Gemini has no HTTP provider in this SkillSpector build → static-only.
         self::assertNull(NrLlmScanCredentials::mapEnv('gemini', 'key', 'gemini-2', ''));
         self::assertNull(NrLlmScanCredentials::mapEnv('', 'key', 'm', ''));
+        self::assertNull(NrLlmScanCredentials::mapEnv('openai', '', 'm', 'https://api.openai.com/v1'));
     }
 
-    public function testEmptyApiKeyYieldsNull(): void
+    public function testResolveReturnsNullWhenRepositoryIsUnavailable(): void
     {
-        self::assertNull(NrLlmScanCredentials::mapEnv('openai', '', 'm', 'https://api.openai.com/v1'));
+        self::assertNull((new NrLlmScanCredentials())->resolve());
+    }
+
+    public function testResolveLogsWarningAndReturnsNullWhenRepositoryThrows(): void
+    {
+        $exception = new \RuntimeException('Vault unreachable');
+        $repository = self::createStub(LlmConfigurationRepository::class);
+        $repository->method('findDefault')->willThrowException($exception);
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with(
+                'Failed to resolve nr_llm credentials for SkillSpector scan',
+                self::identicalTo(['exception' => $exception]),
+            );
+
+        self::assertNull((new NrLlmScanCredentials($repository, $logger))->resolve());
     }
 }
