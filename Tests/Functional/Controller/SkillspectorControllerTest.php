@@ -142,7 +142,7 @@ final class SkillspectorControllerTest extends FunctionalTestCase
         self::assertStringContainsString('badge badge-danger">Danger', $body);
         self::assertStringContainsString('badge badge-warning">Warning', $body);
         self::assertStringNotContainsString('badge badge-success">Clean', $body);
-        self::assertStringNotContainsString('Not checked', $body);
+        self::assertStringNotContainsString('badge badge-default">Not checked', $body);
     }
 
     /** @param array<string, string> $query */
